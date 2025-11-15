@@ -1,0 +1,94 @@
+{% extends "base.html" %} {% block content %}
+<div class="card">
+  <div class="card-title">
+    <i class="fas fa-user-md"></i> Register as Doctor
+  </div>
+
+  <form id="doctorRegisterForm">
+    <div class="form-group">
+      <label data-i18n="username">Username</label>
+      <input type="text" name="username" required />
+    </div>
+
+    <div class="form-group">
+      <label data-i18n="email">Email</label>
+      <input type="email" name="email" required />
+    </div>
+
+    <div class="form-group">
+      <label data-i18n="password">Password</label>
+      <input type="password" name="password" required />
+    </div>
+
+    <div class="form-group">
+      <label for="kmc_register">KMC Registration Number (Required)</label>
+      <input type="text" name="kmc_register" required />
+    </div>
+
+    <div class="form-group">
+      <label for="department">Department</label>
+      <input
+        type="text"
+        name="department"
+        placeholder="e.g., Cardiology, Neurology"
+      />
+    </div>
+
+    <div class="form-group">
+      <label for="hospital">Hospital/Clinic Name</label>
+      <input type="text" name="hospital" />
+    </div>
+
+    <button type="submit" class="btn btn-primary" data-i18n="register">
+      Register
+    </button>
+    <a
+      href="{{ url_for('auth.login') }}"
+      class="btn btn-secondary"
+      data-i18n="login"
+      >Back to Login</a
+    >
+  </form>
+</div>
+
+<script>
+  document
+    .getElementById("doctorRegisterForm")
+    .addEventListener("submit", function (e) {
+      e.preventDefault();
+
+      const formData = new FormData(this);
+      const data = {
+        username: formData.get("username"),
+        email: formData.get("email"),
+        password: formData.get("password"),
+        kmc_register: formData.get("kmc_register"),
+        department: formData.get("department"),
+        hospital: formData.get("hospital"),
+      };
+
+      fetch("/auth/register_doctor", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(data),
+      })
+        .then((response) => response.json())
+        .then((data) => {
+          if (data.user_id) {
+            alert("Registration successful! Please login.");
+            window.location.href = "{{ url_for('auth.login') }}";
+          } else {
+            alert("Registration failed: " + (data.error || "Unknown error"));
+          }
+        })
+        .catch((error) => {
+          console.error("Error:", error);
+          alert("An error occurred");
+        });
+    });
+
+  loadLanguage();
+</script>
+{% endblock %}

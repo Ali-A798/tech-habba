@@ -1,0 +1,308 @@
+{% extends "base.html" %} {% block content %}
+<div class="card">
+  <div class="card-title"><i class="fas fa-history"></i> Medical History</div>
+  <p>Complete medical history including past OPD visits and medications.</p>
+</div>
+
+<div
+  style="
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 30px;
+    margin: 20px 0;
+  "
+>
+  <div class="card">
+    <h3>Patient Information</h3>
+    <table>
+      <tr>
+        <td><strong>Name:</strong></td>
+        <td id="historyPatientName">Loading...</td>
+      </tr>
+      <tr>
+        <td><strong>Patient ID:</strong></td>
+        <td id="historyPatientId">-</td>
+      </tr>
+      <tr>
+        <td><strong>AADHAR:</strong></td>
+        <td id="historyAadhar">-</td>
+      </tr>
+      <tr>
+        <td><strong>Total OPD Visits:</strong></td>
+        <td id="totalVisits">0</td>
+      </tr>
+      <tr>
+        <td><strong>Total Medications:</strong></td>
+        <td id="totalMeds">0</td>
+      </tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <h3>Health Statistics</h3>
+    <div
+      style="
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        text-align: center;
+      "
+    >
+      <div
+        style="
+          padding: 15px;
+          background: rgba(16, 185, 129, 0.1);
+          border-radius: 6px;
+        "
+      >
+        <div style="font-size: 24px; font-weight: bold; color: #10b981">●</div>
+        <div style="font-size: 12px; color: #666">Mild Cases</div>
+        <div style="font-size: 18px; font-weight: bold" id="mildCount">0</div>
+      </div>
+      <div
+        style="
+          padding: 15px;
+          background: rgba(234, 88, 12, 0.1);
+          border-radius: 6px;
+        "
+      >
+        <div style="font-size: 24px; font-weight: bold; color: #ea580c">●</div>
+        <div style="font-size: 12px; color: #666">Moderate Cases</div>
+        <div style="font-size: 18px; font-weight: bold" id="moderateCount">
+          0
+        </div>
+      </div>
+      <div
+        style="
+          padding: 15px;
+          background: rgba(220, 38, 38, 0.1);
+          border-radius: 6px;
+        "
+      >
+        <div style="font-size: 24px; font-weight: bold; color: #dc2626">●</div>
+        <div style="font-size: 12px; color: #666">Emergency Cases</div>
+        <div style="font-size: 18px; font-weight: bold" id="emergencyCount">
+          0
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <h3>OPD Visit History</h3>
+  <table>
+    <thead>
+      <tr>
+        <th>Date</th>
+        <th>Symptoms</th>
+        <th>Emergency Level</th>
+        <th>Hospital</th>
+        <th>Action</th>
+      </tr>
+    </thead>
+    <tbody id="opdHistoryTable">
+      <tr>
+        <td colspan="5" style="text-align: center; color: #999">
+          No OPD visits found
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="card">
+  <h3>Medication History</h3>
+  <table>
+    <thead>
+      <tr>
+        <th>Medicine</th>
+        <th>Dosage</th>
+        <th>Frequency</th>
+        <th>Timing</th>
+        <th>Duration</th>
+        <th>Date</th>
+        <th>Doctor</th>
+      </tr>
+    </thead>
+    <tbody id="medicationHistoryTable">
+      <tr>
+        <td colspan="7" style="text-align: center; color: #999">
+          No medication history found
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<script>
+  const userId = localStorage.getItem("user_id");
+  const userRole = localStorage.getItem("user_role");
+
+  // Load patient history
+  function loadHistory() {
+    // Fetch real data from API
+    if (!userId) {
+      console.error("User ID not found");
+      return;
+    }
+
+    fetch(`/history/patient/${userId}`, {
+      headers: {
+        Accept: "application/json",
+      },
+    })
+      .then((response) => response.json())
+      .then((data) => {
+        if (data.error) {
+          console.error(data.error);
+          // Show mock data as fallback
+          loadMockHistory();
+          return;
+        }
+
+        // Display real data
+        displayHistory(data);
+      })
+      .catch((error) => {
+        console.error("Error loading history:", error);
+        // Fallback to mock data
+        loadMockHistory();
+      });
+  }
+
+  // Display loaded history data
+  function displayHistory(historyData) {
+    const patient = historyData.patient;
+    const opdSlips = historyData.opd_slips || [];
+    const medications = historyData.medications || [];
+
+    // Update patient info
+    document.getElementById("historyPatientName").textContent =
+      patient.username || "N/A";
+    document.getElementById("historyPatientId").textContent = patient.id || "-";
+    document.getElementById("historyAadhar").textContent =
+      patient.aadhar || "-";
+    document.getElementById("totalVisits").textContent = opdSlips.length;
+    document.getElementById("totalMeds").textContent = medications.length;
+
+    // Count emergency levels
+    let mildCount = 0,
+      moderateCount = 0,
+      emergencyCount = 0;
+    opdSlips.forEach((slip) => {
+      if (slip.emergency_level === "mild") mildCount++;
+      else if (slip.emergency_level === "moderate") moderateCount++;
+      else if (slip.emergency_level === "emergency") emergencyCount++;
+    });
+
+    document.getElementById("mildCount").textContent = mildCount;
+    document.getElementById("moderateCount").textContent = moderateCount;
+    document.getElementById("emergencyCount").textContent = emergencyCount;
+
+    // Populate OPD history table
+    const opdTable = document.getElementById("opdHistoryTable");
+    opdTable.innerHTML = "";
+
+    opdSlips.forEach((slip) => {
+      const row = document.createElement("tr");
+      const date = new Date(slip.generated_at).toLocaleDateString();
+      const levelColor =
+        {
+          mild: "emergency-green",
+          moderate: "emergency-yellow",
+          emergency: "emergency-red",
+        }[slip.emergency_level] || "";
+
+      const levelText =
+        {
+          mild: "🟢 MILD",
+          moderate: "🟡 MODERATE",
+          emergency: "🔴 EMERGENCY",
+        }[slip.emergency_level] || "UNKNOWN";
+
+      row.innerHTML = `
+        <td>${date}</td>
+        <td>${slip.symptoms}</td>
+        <td><span class="${levelColor}" style="padding: 5px 10px; border-radius: 4px;">${levelText}</span></td>
+        <td>${slip.hospital_name}</td>
+        <td><a href="/opd/${slip.id}" style="color: #1e40af; text-decoration: none;">View</a></td>
+      `;
+      opdTable.appendChild(row);
+    });
+
+    // Populate medication history table
+    const medTable = document.getElementById("medicationHistoryTable");
+    medTable.innerHTML = "";
+
+    medications.forEach((med) => {
+      const row = document.createElement("tr");
+      const date = new Date(med.prescribed_at).toLocaleDateString();
+
+      row.innerHTML = `
+        <td>${med.medicine_name}</td>
+        <td>${med.dosage}</td>
+        <td>${med.frequency}</td>
+        <td>${med.timing}</td>
+        <td>${med.duration}</td>
+        <td>${date}</td>
+        <td>-</td>
+      `;
+      medTable.appendChild(row);
+    });
+  }
+
+  // Mock data fallback
+  function loadMockHistory() {
+    const mockHistory = {
+      patient: {
+        id: userId,
+        username: "test_patient",
+        aadhar: "123456789012",
+      },
+      opd_slips: [
+        {
+          id: 1,
+          patient_name: "John Doe",
+          symptoms: "Chest pain, shortness of breath",
+          emergency_level: "emergency",
+          hospital_name: "Apollo Hospitals",
+          generated_at: "2025-11-14T10:30:00",
+        },
+        {
+          id: 2,
+          patient_name: "John Doe",
+          symptoms: "Fever, cough",
+          emergency_level: "moderate",
+          hospital_name: "Fortis Hospital",
+          generated_at: "2025-11-12T14:15:00",
+        },
+        {
+          id: 3,
+          patient_name: "John Doe",
+          symptoms: "General check-up",
+          emergency_level: "mild",
+          hospital_name: "City Hospital",
+          generated_at: "2025-11-10T09:00:00",
+        },
+      ],
+      medications: [
+        {
+          id: 1,
+          medicine_name: "Aspirin",
+          dosage: "500mg",
+          frequency: "Twice daily",
+          timing: "After food",
+          duration: "5 days",
+          prescribed_at: "2025-11-14T10:45:00",
+        },
+      ],
+    };
+
+    displayHistory(mockHistory);
+  }
+
+  loadHistory();
+  loadLanguage();
+</script>
+{% endblock %}

@@ -1,0 +1,75 @@
+{% extends "base.html" %} {% block content %}
+<div class="card">
+  <div class="card-title">
+    <i class="fas fa-home"></i> Welcome to Dhanvantri AI
+  </div>
+  <p>Comprehensive Medical OPD Management System</p>
+</div>
+
+<div class="icon-grid">
+  <a href="{{ url_for('opd.create_opd_slip') }}" class="icon-item">
+    <i class="fas fa-file-medical"></i>
+    <div class="label" data-i18n="opd_slip">OPD Slip</div>
+  </a>
+
+  <a href="{{ url_for('medication.prescribe_medication') }}" class="icon-item">
+    <i class="fas fa-pills"></i>
+    <div class="label" data-i18n="medication">Medication</div>
+  </a>
+
+  <a
+    href="{{ url_for('history.get_patient_history', patient_id=user.id) }}"
+    class="icon-item"
+  >
+    <i class="fas fa-history"></i>
+    <div class="label" data-i18n="history">History</div>
+  </a>
+
+  <a href="{{ url_for('profile.user_profile') }}" class="icon-item">
+    <i class="fas fa-cog"></i>
+    <div class="label" data-i18n="settings">Settings</div>
+  </a>
+</div>
+<div class="card">
+  <div class="card-title">Quick Stats</div>
+  <table>
+    <tr>
+      <th>Status</th>
+      <th>Count</th>
+    </tr>
+    <tr>
+      <td>Active OPD Slips</td>
+      <td id="opd_count">0</td>
+    </tr>
+    <tr>
+      <td>Pending Medications</td>
+      <td id="med_count">0</td>
+    </tr>
+    <tr>
+      <td>Total Consultations</td>
+      <td id="consult_count">0</td>
+    </tr>
+  </table>
+</div>
+
+<script>
+  // Load user profile on home page
+  const userId = localStorage.getItem("user_id");
+  const token = localStorage.getItem("access_token");
+
+  if (userId && token) {
+    fetch("/api/user/profile", {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    })
+      .then((response) => response.json())
+      .then((data) => {
+        console.log("User profile:", data);
+      })
+      .catch((error) => console.error("Error:", error));
+  }
+
+  loadLanguage();
+</script>
+{% endblock %}

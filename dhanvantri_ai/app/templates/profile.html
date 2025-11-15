@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="card">
+    <div class="card-title">
+        <i class="fas fa-user-circle"></i> User Profile & Settings
+    </div>
+    
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 30px;">
+        <div>
+            <h3>Profile Information</h3>
+            <table>
+                <tr>
+                    <td><strong>Username:</strong></td>
+                    <td id="username">{{ user.username }}</td>
+                </tr>
+                <tr>
+                    <td><strong>Email:</strong></td>
+                    <td id="email">{{ user.email }}</td>
+                </tr>
+                <tr>
+                    <td><strong>Role:</strong></td>
+                    <td id="role">{{ user.role.title() }}</td>
+                </tr>
+                {% if user.aadhar %}
+                <tr>
+                    <td><strong>AADHAR:</strong></td>
+                    <td id="aadhar">{{ user.aadhar }}</td>
+                </tr>
+                {% endif %}
+                {% if user.kmc_register %}
+                <tr>
+                    <td><strong>KMC Register:</strong></td>
+                    <td id="kmc">{{ user.kmc_register }}</td>
+                </tr>
+                {% endif %}
+            </table>
+        </div>
+        
+        <div>
+            <h3>Preferences</h3>
+            <div class="form-group">
+                <label data-i18n="theme">Theme</label>
+                <select id="themeSelect">
+                    <option value="light" {% if user.theme == 'light' %}selected{% endif %} data-i18n="light_mode">Light Mode</option>
+                    <option value="dark" {% if user.theme == 'dark' %}selected{% endif %} data-i18n="dark_mode">Dark Mode</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label data-i18n="language">Language</label>
+                <select id="langSelect" class="language-select">
+                    <option value="english" {% if user.language == 'english' %}selected{% endif %}>English</option>
+                    <option value="kannada" {% if user.language == 'kannada' %}selected{% endif %}>ಕನ್ನಡ</option>
+                    <option value="hindi" {% if user.language == 'hindi' %}selected{% endif %}>हिन्दी</option>
+                    <option value="tamil" {% if user.language == 'tamil' %}selected{% endif %}>தமிழ்</option>
+                    <option value="telugu" {% if user.language == 'telugu' %}selected{% endif %}>తెలుగు</option>
+                </select>
+            </div>
+            
+            <button class="btn btn-primary" onclick="saveSettings()">
+                <i class="fas fa-save"></i> Save Settings
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+    function saveSettings() {
+        const theme = document.getElementById('themeSelect').value;
+        const language = document.getElementById('langSelect').value;
+        
+        if (theme === 'dark') {
+            document.body.classList.add('dark-mode');
+            localStorage.setItem('theme', 'dark');
+        } else {
+            document.body.classList.remove('dark-mode');
+            localStorage.setItem('theme', 'light');
+        }
+        
+        localStorage.setItem('language', language);
+        updatePageTranslations(language);
+        
+        fetch('/profile/update', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${localStorage.getItem('access_token')}`
+            },
+            body: JSON.stringify({ theme, language })
+        })
+        .then(response => response.json())
+        .then(data => {
+            alert('Settings saved successfully!');
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Failed to save settings');
+        });
+    }
+    
+    loadLanguage();
+    loadTheme();
+</script>
+{% endblock %}

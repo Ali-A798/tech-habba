@@ -1,0 +1,159 @@
+{% extends "base.html" %} {% block content %}
+<div class="card">
+  <div class="card-title">
+    <i class="fas fa-file-medical"></i> Create OPD Slip
+  </div>
+
+  <form id="opdForm">
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px">
+      <div class="form-group">
+        <label data-i18n="patient_name">Patient Name</label>
+        <input type="text" name="patient_name" required />
+      </div>
+
+      <div class="form-group">
+        <label data-i18n="age">Age</label>
+        <input type="number" name="age" min="0" max="120" required />
+      </div>
+
+      <div class="form-group">
+        <label data-i18n="gender">Gender</label>
+        <select name="gender" required>
+          <option value="">Select Gender</option>
+          <option value="Male">Male</option>
+          <option value="Female">Female</option>
+          <option value="Other">Other</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>Mobile Number</label>
+        <input type="tel" name="mobile" />
+      </div>
+
+      <div class="form-group">
+        <label for="aadhar">AADHAR Number</label>
+        <input type="text" name="aadhar" maxlength="12" />
+      </div>
+
+      <div class="form-group">
+        <label data-i18n="hospital">Hospital Name</label>
+        <select name="hospital_name" required>
+          <option value="">Select Hospital</option>
+          <option value="Apollo Hospitals">Apollo Hospitals</option>
+          <option value="Fortis Hospital">Fortis Hospital</option>
+          <option value="Max Healthcare">Max Healthcare</option>
+          <option value="Government Medical College">
+            Government Medical College
+          </option>
+          <option value="City Hospital">City Hospital</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>Address</label>
+      <textarea name="address" placeholder="Full address"></textarea>
+    </div>
+
+    <div class="form-group">
+      <label data-i18n="symptoms">Symptoms</label>
+      <textarea
+        name="symptoms"
+        required
+        placeholder="Describe symptoms (e.g., fever, chest pain, difficulty breathing)"
+      ></textarea>
+    </div>
+
+    <div
+      style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px"
+    >
+      <div class="form-group">
+        <label>Blood Pressure (BP)</label>
+        <input type="text" name="bp" placeholder="e.g., 120/80" />
+      </div>
+
+      <div class="form-group">
+        <label>Pulse Rate</label>
+        <input type="text" name="pulse" placeholder="e.g., 72 bpm" />
+      </div>
+
+      <div class="form-group">
+        <label>Temperature</label>
+        <input type="text" name="temperature" placeholder="e.g., 98.6°F" />
+      </div>
+
+      <div class="form-group">
+        <label>O₂ Saturation</label>
+        <input type="text" name="o2" placeholder="e.g., 98%" />
+      </div>
+
+      <div class="form-group">
+        <label>Blood Sugar</label>
+        <input type="text" name="sugar" placeholder="e.g., 120 mg/dL" />
+      </div>
+    </div>
+
+    <div style="display: flex; gap: 10px">
+      <button type="submit" class="btn btn-primary">
+        <i class="fas fa-save"></i> Create OPD Slip
+      </button>
+      <button type="reset" class="btn btn-secondary">
+        <i class="fas fa-redo"></i> Clear Form
+      </button>
+    </div>
+  </form>
+</div>
+
+<script>
+  document.getElementById("opdForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+
+    const formData = new FormData(this);
+    const data = {
+      patient_name: formData.get("patient_name"),
+      age: parseInt(formData.get("age")),
+      gender: formData.get("gender"),
+      mobile: formData.get("mobile"),
+      aadhar: formData.get("aadhar"),
+      address: formData.get("address"),
+      hospital_name: formData.get("hospital_name"),
+      symptoms: formData.get("symptoms"),
+      bp: formData.get("bp"),
+      pulse: formData.get("pulse"),
+      temperature: formData.get("temperature"),
+      o2: formData.get("o2"),
+      sugar: formData.get("sugar"),
+      hospital_address: "",
+    };
+
+    fetch("/opd/create", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(data),
+    })
+      .then((response) => response.json())
+      .then((data) => {
+        if (data.slip_id) {
+          alert(
+            "OPD Slip created successfully! Emergency Level: " +
+              data.emergency_level.toUpperCase()
+          );
+          window.location.href = `/opd/${data.slip_id}/download`;
+        } else {
+          alert(
+            "Failed to create OPD slip: " + (data.error || "Unknown error")
+          );
+        }
+      })
+      .catch((error) => {
+        console.error("Error:", error);
+        alert("An error occurred");
+      });
+  });
+
+  loadLanguage();
+</script>
+{% endblock %}

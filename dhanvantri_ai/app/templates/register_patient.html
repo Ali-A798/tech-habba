@@ -1,0 +1,91 @@
+{% extends "base.html" %} {% block content %}
+<div class="card">
+  <div class="card-title">
+    <i class="fas fa-user-plus"></i> Register as Patient
+  </div>
+
+  <form id="patientRegisterForm">
+    <div class="form-group">
+      <label data-i18n="username">Username</label>
+      <input type="text" name="username" required />
+    </div>
+
+    <div class="form-group">
+      <label data-i18n="email">Email</label>
+      <input type="email" name="email" required />
+    </div>
+
+    <div class="form-group">
+      <label data-i18n="password">Password</label>
+      <input type="password" name="password" required />
+    </div>
+
+    <div class="form-group">
+      <label for="aadhar">AADHAR Number (Optional)</label>
+      <input
+        type="text"
+        name="aadhar"
+        maxlength="12"
+        placeholder="Enter 12-digit AADHAR"
+      />
+    </div>
+
+    <div class="form-group">
+      <label for="bpl_status">
+        <input type="checkbox" name="bpl_status" /> BPL Status (Below Poverty
+        Line)
+      </label>
+    </div>
+
+    <button type="submit" class="btn btn-primary" data-i18n="register">
+      Register
+    </button>
+    <a
+      href="{{ url_for('auth.login') }}"
+      class="btn btn-secondary"
+      data-i18n="login"
+      >Back to Login</a
+    >
+  </form>
+</div>
+
+<script>
+  document
+    .getElementById("patientRegisterForm")
+    .addEventListener("submit", function (e) {
+      e.preventDefault();
+
+      const formData = new FormData(this);
+      const data = {
+        username: formData.get("username"),
+        email: formData.get("email"),
+        password: formData.get("password"),
+        aadhar: formData.get("aadhar"),
+        bpl_status: formData.get("bpl_status") ? true : false,
+      };
+
+      fetch("/auth/register_patient", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(data),
+      })
+        .then((response) => response.json())
+        .then((data) => {
+          if (data.user_id) {
+            alert("Registration successful! Please login.");
+            window.location.href = "{{ url_for('auth.login') }}";
+          } else {
+            alert("Registration failed: " + (data.error || "Unknown error"));
+          }
+        })
+        .catch((error) => {
+          console.error("Error:", error);
+          alert("An error occurred");
+        });
+    });
+
+  loadLanguage();
+</script>
+{% endblock %}

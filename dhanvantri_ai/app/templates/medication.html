@@ -1,0 +1,280 @@
+{% extends "base.html" %} {% block content %}
+<div class="card">
+  <div class="card-title">
+    <i class="fas fa-pills"></i> Prescribe Medication
+  </div>
+  <p>
+    Enter medication details for the patient. Reminders will be sent at
+    specified times.
+  </p>
+</div>
+
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 30px">
+  <div class="card">
+    <h3>Select Patient OPD Slip</h3>
+    <form id="opdSelectionForm">
+      <div class="form-group">
+        <label>Patient OPD Slip</label>
+        <select id="opdSlipSelect" required>
+          <option value="">-- Select OPD Slip --</option>
+        </select>
+      </div>
+      <div
+        id="patientInfo"
+        style="
+          display: none;
+          margin-top: 20px;
+          padding: 15px;
+          border: 1px solid #e2e8f0;
+          border-radius: 6px;
+        "
+      >
+        <h4>Patient Details</h4>
+        <table style="width: 100%; font-size: 14px">
+          <tr>
+            <td><strong>Name:</strong></td>
+            <td id="patientName"></td>
+          </tr>
+          <tr>
+            <td><strong>Age:</strong></td>
+            <td id="patientAge"></td>
+          </tr>
+          <tr>
+            <td><strong>Symptoms:</strong></td>
+            <td id="patientSymptoms"></td>
+          </tr>
+        </table>
+      </div>
+    </form>
+  </div>
+
+  <div class="card">
+    <h3>Add Medication</h3>
+    <form id="medicationForm">
+      <input type="hidden" id="opdSlipId" name="opd_slip_id" />
+      <input type="hidden" id="patientId" name="patient_id" />
+
+      <div class="form-group">
+        <label>Medicine Name *</label>
+        <input
+          type="text"
+          name="medicine_name"
+          required
+          placeholder="e.g., Aspirin"
+        />
+      </div>
+
+      <div class="form-group">
+        <label>Dosage *</label>
+        <input type="text" name="dosage" required placeholder="e.g., 500mg" />
+      </div>
+
+      <div class="form-group">
+        <label>Frequency *</label>
+        <select name="frequency" required>
+          <option value="">Select Frequency</option>
+          <option value="Once daily">Once daily</option>
+          <option value="Twice daily">Twice daily</option>
+          <option value="3 times daily">3 times daily</option>
+          <option value="4 times daily">4 times daily</option>
+          <option value="Every 4 hours">Every 4 hours</option>
+          <option value="Every 6 hours">Every 6 hours</option>
+          <option value="Every 8 hours">Every 8 hours</option>
+          <option value="As needed">As needed</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>Timing *</label>
+        <select name="timing" required>
+          <option value="">Select Timing</option>
+          <option value="before_food">Before Food</option>
+          <option value="after_food">After Food</option>
+          <option value="with_food">With Food</option>
+          <option value="anytime">Anytime</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>Duration *</label>
+        <input
+          type="text"
+          name="duration"
+          required
+          placeholder="e.g., 5 days, 2 weeks"
+        />
+      </div>
+
+      <div class="form-group">
+        <label>Reminder Times</label>
+        <input
+          type="time"
+          name="reminder_time_1"
+          placeholder="First reminder"
+        />
+        <input
+          type="time"
+          name="reminder_time_2"
+          placeholder="Second reminder (optional)"
+        />
+        <input
+          type="time"
+          name="reminder_time_3"
+          placeholder="Third reminder (optional)"
+        />
+      </div>
+
+      <div class="form-group">
+        <label>Notes/Instructions</label>
+        <textarea
+          name="notes"
+          placeholder="Special instructions or warnings..."
+        ></textarea>
+      </div>
+
+      <div style="display: flex; gap: 10px">
+        <button
+          type="submit"
+          class="btn btn-primary"
+          disabled
+          id="prescribeBtn"
+        >
+          <i class="fas fa-save"></i> Prescribe Medication
+        </button>
+        <button type="reset" class="btn btn-secondary">
+          <i class="fas fa-redo"></i> Clear
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="card" style="margin-top: 30px">
+  <h3>Recent Prescriptions</h3>
+  <table>
+    <thead>
+      <tr>
+        <th>Patient</th>
+        <th>Medicine</th>
+        <th>Dosage</th>
+        <th>Frequency</th>
+        <th>Duration</th>
+        <th>Date</th>
+      </tr>
+    </thead>
+    <tbody id="prescriptionsTable">
+      <tr>
+        <td colspan="6" style="text-align: center; color: #999">
+          No prescriptions yet
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<script>
+  const userRole = localStorage.getItem("user_role");
+
+  if (userRole !== "doctor") {
+    alert("Only doctors can prescribe medications");
+    window.location.href = "/";
+  }
+
+  // Load OPD slips
+  function loadOPDSlips() {
+    // Mock data - in real app, fetch from API
+    const mockSlips = [
+      {
+        id: 1,
+        patient_name: "John Doe",
+        age: 35,
+        symptoms: "Chest pain, shortness of breath",
+      },
+      { id: 2, patient_name: "Jane Smith", age: 28, symptoms: "Fever, cough" },
+    ];
+
+    const select = document.getElementById("opdSlipSelect");
+    mockSlips.forEach((slip) => {
+      const option = document.createElement("option");
+      option.value = slip.id;
+      option.textContent = `${slip.patient_name} (${slip.age} years) - ${slip.symptoms}`;
+      option.dataset.slip = JSON.stringify(slip);
+      select.appendChild(option);
+    });
+  }
+
+  // Handle OPD slip selection
+  document
+    .getElementById("opdSlipSelect")
+    .addEventListener("change", function () {
+      const selectedOption = this.options[this.selectedIndex];
+      const prescribeBtn = document.getElementById("prescribeBtn");
+
+      if (this.value) {
+        const slip = JSON.parse(selectedOption.dataset.slip);
+        document.getElementById("patientName").textContent = slip.patient_name;
+        document.getElementById("patientAge").textContent = slip.age + " years";
+        document.getElementById("patientSymptoms").textContent = slip.symptoms;
+        document.getElementById("patientInfo").style.display = "block";
+
+        document.getElementById("opdSlipId").value = slip.id;
+        document.getElementById("patientId").value = slip.id; // In real app, get patient_id from slip
+        prescribeBtn.disabled = false;
+      } else {
+        document.getElementById("patientInfo").style.display = "none";
+        prescribeBtn.disabled = true;
+      }
+    });
+
+  // Handle medication form submission
+  document
+    .getElementById("medicationForm")
+    .addEventListener("submit", function (e) {
+      e.preventDefault();
+
+      const formData = new FormData(this);
+      const data = {
+        opd_slip_id: parseInt(formData.get("opd_slip_id")),
+        patient_id: parseInt(formData.get("patient_id")),
+        medicine_name: formData.get("medicine_name"),
+        dosage: formData.get("dosage"),
+        frequency: formData.get("frequency"),
+        timing: formData.get("timing"),
+        duration: formData.get("duration"),
+        reminder_time_1: formData.get("reminder_time_1"),
+        reminder_time_2: formData.get("reminder_time_2"),
+        reminder_time_3: formData.get("reminder_time_3"),
+        notes: formData.get("notes"),
+      };
+
+      fetch("/medication/prescribe", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${localStorage.getItem("access_token")}`,
+        },
+        body: JSON.stringify(data),
+      })
+        .then((response) => response.json())
+        .then((data) => {
+          if (data.medication_id) {
+            alert("Medication prescribed successfully!");
+            this.reset();
+            document.getElementById("patientInfo").style.display = "none";
+            document.getElementById("opdSlipSelect").value = "";
+            document.getElementById("prescribeBtn").disabled = true;
+          } else {
+            alert("Failed to prescribe: " + (data.error || "Unknown error"));
+          }
+        })
+        .catch((error) => {
+          console.error("Error:", error);
+          alert("An error occurred");
+        });
+    });
+
+  // Load initial data
+  loadOPDSlips();
+  loadLanguage();
+</script>
+{% endblock %}

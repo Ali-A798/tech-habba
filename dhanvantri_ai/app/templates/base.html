@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dhanvantri AI - Medical OPD Management</title>
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='css/style.css') }}"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+  </head>
+  <body>
+    <header>
+      <div class="container">
+        <div class="header-content">
+          <div class="logo">
+            <i class="fas fa-hospital"></i>
+            <span>Dhanvantri AI</span>
+          </div>
+          <div class="header-actions">
+            <button class="theme-toggle" title="Toggle Theme">🌙 Dark</button>
+            <select class="language-select">
+              <option value="english">English</option>
+              <option value="kannada">ಕನ್ನಡ</option>
+              <option value="hindi">हिन्दी</option>
+              <option value="tamil">தமிழ்</option>
+              <option value="telugu">తెలుగు</option>
+            </select>
+            <div class="profile-menu">
+              <button class="profile-btn" onclick="toggleProfileMenu()">
+                <i class="fas fa-user-circle"></i> Profile
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    {% if session.get('user_id') %}
+    <nav>
+      <ul>
+        <li>
+          <a href="{{ url_for('home.index') }}" data-i18n="home"
+            ><i class="fas fa-home"></i> Home</a
+          >
+        </li>
+        <li>
+          <a href="{{ url_for('opd.create_opd_slip') }}" data-i18n="opd_slip"
+            ><i class="fas fa-file-medical"></i> OPD Slip</a
+          >
+        </li>
+        <li>
+          <a
+            href="{{ url_for('medication.prescribe_medication') }}"
+            data-i18n="medication"
+            ><i class="fas fa-pills"></i> Medication</a
+          >
+        </li>
+        <li>
+          <a
+            href="{{ url_for('history.get_patient_history', patient_id=session.get('user_id')) }}"
+            data-i18n="history"
+            ><i class="fas fa-history"></i> History</a
+          >
+        </li>
+        <li>
+          <a href="{{ url_for('profile.user_profile') }}" data-i18n="settings"
+            ><i class="fas fa-cog"></i> Settings</a
+          >
+        </li>
+        <li>
+          <a href="javascript:logout()" data-i18n="logout"
+            ><i class="fas fa-sign-out-alt"></i> Logout</a
+          >
+        </li>
+      </ul>
+    </nav>
+    {% endif %}
+
+    <main>
+      <div class="container">
+        {% with messages = get_flashed_messages(with_categories=true) %} {% if
+        messages %} {% for category, message in messages %}
+        <div class="alert alert-{{ category }}">{{ message }}</div>
+        {% endfor %} {% endif %} {% endwith %} {% block content %}{% endblock %}
+      </div>
+    </main>
+
+    <footer>
+      <p>
+        &copy; 2025 Dhanvantri AI - Medical OPD Management System. All rights
+        reserved.
+      </p>
+    </footer>
+
+    <script>
+      function toggleProfileMenu() {
+        // Implementation for profile menu toggle
+        window.location.href = "{{ url_for('profile.user_profile') }}";
+      }
+    </script>
+  </body>
+</html>
